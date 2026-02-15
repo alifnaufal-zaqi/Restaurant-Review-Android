@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">RestaurantReview</string>
+
+    <string name="title">Judul</string>
+    <string name="description">Deskripsi</string>
+    <string name="review">Review</string>
+    <string name="write_your_review_here">Tulis Review kamu disini</string>
+    <string name="send">Kirim</string>
+
+    <string name="user_review">User</string>
+    <string name="date_review">01 jan 2026</string>
+    <string name="search_bar_hint">Cari Restorant Favoritmu</string>
+
+    <string name="content_desc">Image Restaurant</string>
+    <string name="restaurant_name">Example Name</string>
+    <string name="restaurant_desc">Example Description</string>
+    <string name="restaurant_city">Example City</string>
+    <string name="btn_detail_text">Detail Restaurant</string>
+
+    <string name="empty_restaurant">Tidak terdapat restaurant</string>
+
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+</resources>
