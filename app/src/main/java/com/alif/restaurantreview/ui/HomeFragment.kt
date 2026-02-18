@@ -6,12 +6,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import com.alif.restaurantreview.data.response.RestaurantListResponse
 import com.alif.restaurantreview.data.response.RestaurantShape
 import com.alif.restaurantreview.data.retrofit.ApiConfig
 import com.alif.restaurantreview.databinding.FragmentHomeBinding
+import com.alif.restaurantreview.ui.view_model.RestaurantViewModel
+import com.google.android.material.snackbar.Snackbar
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -32,12 +35,27 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val restaurantViewModel = ViewModelProvider(requireActivity())[RestaurantViewModel::class.java]
 
         with(binding) {
             searchView.setupWithSearchBar(binding.searchBar)
         }
 
-        getRestaurantList()
+        restaurantViewModel.apply {
+            restaurants.observe(requireActivity()) { restaurants ->
+                setRestaurantData(restaurants)
+            }
+
+            isLoading.observe(requireActivity()) {
+                showLoading(it)
+            }
+
+            responseMessage.observe(requireActivity()) {
+                it.getContentIfNotHandled()?.let { responseMessage ->
+                    Snackbar.make(binding.root, responseMessage, Snackbar.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -45,40 +63,17 @@ class HomeFragment : Fragment() {
         _binding = null
     }
 
-    private fun getRestaurantList() {
-        showLoading(true)
-        val client = ApiConfig.getApiService().getRestaurantList()
-
-        client.enqueue(object : Callback<RestaurantListResponse> {
-            override fun onResponse(
-                call: Call<RestaurantListResponse>,
-                response: Response<RestaurantListResponse>
-            ) {
-                showLoading(false)
-                if (response.isSuccessful) {
-                    val responseBody = response.body()
-                    binding.tvEmptyRestaurant.visibility = View.GONE
-
-                    if (responseBody != null) {
-                        setRestaurantData(responseBody.restaurants)
-                    }
-                }
-            }
-
-            override fun onFailure(call: Call<RestaurantListResponse>, t: Throwable) {
-                showLoading(false)
-                binding.tvEmptyRestaurant.visibility = View.VISIBLE
-
-                Toast.makeText(binding.root.context, "Error: ${t.message}", Toast.LENGTH_SHORT).show()
-            }
-        })
-    }
-
     private fun showLoading(isLoading: Boolean) {
         if (isLoading) {
-            binding.progressBar.visibility = View.VISIBLE
+            binding.apply {
+                progressBar.visibility = View.VISIBLE
+                tvEmptyRestaurant.visibility = View.VISIBLE
+            }
         } else {
-            binding.progressBar.visibility = View.GONE
+            binding.apply {
+                progressBar.visibility = View.GONE
+                tvEmptyRestaurant.visibility = View.GONE
+            }
         }
     }
 

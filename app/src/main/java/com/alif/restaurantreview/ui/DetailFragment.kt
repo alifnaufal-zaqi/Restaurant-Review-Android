@@ -2,24 +2,20 @@ package com.alif.restaurantreview.ui
 
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.alif.restaurantreview.data.response.CustomerReviewsItem
-import com.alif.restaurantreview.data.response.PostReviewResponse
 import com.alif.restaurantreview.data.response.Restaurant
-import com.alif.restaurantreview.data.response.RestaurantResponse
-import com.alif.restaurantreview.data.retrofit.ApiConfig
 import com.alif.restaurantreview.databinding.FragmentDetailBinding
+import com.alif.restaurantreview.ui.view_model.ReviewViewModel
 import com.bumptech.glide.Glide
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import com.google.android.material.snackbar.Snackbar
 
 class DetailFragment : Fragment() {
 
@@ -42,76 +38,38 @@ class DetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        val reviewViewModel = ViewModelProvider(this)[ReviewViewModel::class.java]
         val idRestaurant = DetailFragmentArgs.fromBundle(arguments as Bundle).idRestaurant
+
+        reviewViewModel.apply {
+            setIdRestaurant(idRestaurant)
+
+            restaurant.observe(requireActivity()) { restaurant ->
+                setRestaurantData(restaurant)
+            }
+
+            reviews.observe(requireActivity()) { reviews ->
+                setReviewData(reviews)
+            }
+
+            isLoading.observe(requireActivity()) {
+                showLoading(it)
+            }
+        }
 
         binding.btnSend.setOnClickListener { view ->
             val reviewMessage = binding.edReview.text.toString()
-            createNewReview(reviewMessage, idRestaurant)
+            reviewViewModel.createNewReview(reviewMessage, idRestaurant)
+
+            reviewViewModel.snackbarText.observe(requireActivity()) {
+                it.getContentIfNotHandled()?.let { snackbarText ->
+                    Snackbar.make(view, snackbarText, Snackbar.LENGTH_SHORT).show()
+                }
+            }
 
             val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.hideSoftInputFromWindow(view.windowToken, 0)
         }
-
-        findRestaurant(idRestaurant)
-    }
-
-    private fun createNewReview(reviewMessage: String, idRestaurant: String) {
-        showLoading(true)
-
-        val client = ApiConfig.getApiService().postNewReview(idRestaurant, "Alif", reviewMessage)
-        client.enqueue(object : Callback<PostReviewResponse>  {
-            override fun onResponse(
-                call: Call<PostReviewResponse>,
-                response: Response<PostReviewResponse>
-            ) {
-                // Running when the request is successful
-                showLoading(false)
-                val responseBody = response.body()
-
-                if (response.isSuccessful && responseBody != null) {
-                    setReviewData(responseBody.customerReviews)
-                } else {
-                    Log.e(TAG, "onFailure: ${response.message()}")
-                }
-            }
-
-            override fun onFailure(call: Call<PostReviewResponse>, t: Throwable) {
-                // Running when the request failed
-                showLoading(false)
-                Log.e(TAG, "onFailure: ${t.message}")
-            }
-        })
-    }
-
-    private fun findRestaurant(idRestaurant: String) {
-        showLoading(true)
-
-        val client = ApiConfig.getApiService().getRestaurant(idRestaurant)
-        client.enqueue(object : Callback<RestaurantResponse> {
-            override fun onResponse(
-                call: Call<RestaurantResponse>,
-                response: Response<RestaurantResponse>
-            ) {
-                // Running when the request is successful
-                showLoading(false)
-                if (response.isSuccessful) {
-                    val responseBody = response.body()
-
-                    if (responseBody != null) {
-                        setRestaurantData(responseBody.restaurant)
-                        setReviewData(responseBody.restaurant.customerReviews)
-                    }
-                } else {
-                    Log.e(TAG, "onFailure: ${response.message()}")
-                }
-            }
-
-            override fun onFailure(call: Call<RestaurantResponse>, t: Throwable) {
-                // Running when the request failed
-                showLoading(false)
-                Log.e(TAG, "onFailure: ${t.message}")
-            }
-        })
     }
 
     private fun setRestaurantData(restaurant: Restaurant) {
@@ -135,10 +93,11 @@ class DetailFragment : Fragment() {
     }
 
     private fun showLoading(isLoading: Boolean) {
-        if (isLoading) {
-            binding.progressBar.visibility = View.VISIBLE
-        } else {
-            binding.progressBar.visibility = View.GONE
-        }
+        binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        _binding = null
     }
 }
